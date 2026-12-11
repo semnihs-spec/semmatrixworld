@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MATRIX WORLD – Game Pixel Matriks</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1b1340;color:#fff;font-family:"Courier New",monospace;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#app{max-width:820px;margin:0 auto;padding:8px}
+#hud{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;background:#2b1f6b;border:4px solid #7c3aed;padding:6px 8px;font-size:14px}
+canvas{display:block;width:100%;image-rendering:pixelated;border:4px solid #7c3aed;border-top:0;background:#000}
+#msg{margin:6px 0;min-height:36px;font-size:13px;color:#cfe0ff}
+.b{background:#1e4fd8;color:#fff;border:3px solid #0b1b5a;box-shadow:0 4px 0 #0b1b5a;font:inherit;padding:7px 12px;cursor:pointer;margin:2px}
+.b:active{transform:translateY(3px);box-shadow:0 1px 0 #0b1b5a}.b.g{background:#7c3aed;border-color:#3b1b8a;box-shadow:0 4px 0 #3b1b8a}
+#tc{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#tc button{width:58px;height:52px;font-size:22px;background:#2b3a8f;color:#fff;border:3px solid #7c3aed;box-shadow:0 4px 0 #000}
+#ov{position:fixed;inset:0;background:rgba(10,5,40,.8);display:flex;align-items:center;justify-content:center;padding:10px;z-index:9}
+.box{background:#fff;color:#1b1340;border:5px solid #7c3aed;box-shadow:7px 7px 0 #000;max-width:540px;width:100%;max-height:92vh;overflow:auto;padding:14px 16px;font-size:14px;animation:pp .25s}
+@keyframes pp{from{transform:scale(.85)}}h2,h3{margin:4px 0 8px;color:#1e4fd8}.logo{font-size:34px;color:#7c3aed;text-shadow:3px 3px 0 #1e4fd8;text-align:center}
+.mx{display:inline-grid;gap:4px;padding:3px 9px;border:solid #1b1340;border-width:0 4px;vertical-align:middle;margin:3px}
+.mx i{font-style:normal;min-width:30px;text-align:center;font-size:19px}.mx input{width:52px;font:inherit;font-size:17px;text-align:center;border:3px solid #7c3aed;padding:3px}
+.eq{text-align:center;font-size:24px;margin:8px 0}.sm{background:#f1eaff;padding:7px 10px;font-size:13px;margin:8px 0;border-left:5px solid #7c3aed}
+#fb{color:#b91c1c;min-height:18px}
+</style></head><body>
+<div id="app">
+<div id="hud"><span id="wn"></span><span id="hh"></span><span id="gm"></span><span id="qq"></span><button class="b g" onclick="book()">📖 Materi</button></div>
+<canvas id="cv" width="320" height="192"></canvas>
+<p id="msg"></p>
+<div id="tc"><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="u">⬆</button><button data-k="p">👊</button><button data-k="x">🧱</button></div>
+</div>
+<div id="ov"></div>
+<script>
+const T=16,W=20,H=12,$=i=>document.getElementById(i),ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const NM=["Penjumlahan","Pengurangan","Perkalian"],OP=["+","−","×"];
+const RL=["Jumlahkan elemen yang seletak: (A+B)ij = aij + bij. Syarat: ordo sama.","Kurangkan elemen yang seletak: (A−B)ij = aij − bij. Hasil boleh negatif!","Kalikan baris A dengan kolom B: cij = ai1·b1j + ai2·b2j."];
+const BASE=["....................","....................","....................","....................",".......?............","......GGG...........","....?..........?....","...GGG........GGG...","..................ES","..B.....?......B..ES","GGGGGGGGGGGGGGGGGGGG","DDDDDDDDDDDDDDDDDDDD"];
+const SPR=["..hhhh..",".hhhhhh.",".hssssh.",".sesses.",".ssssss.","..bbbb..",".bbbbbb.","sbbbbbbs",".bbbbbb.","..pppp..","..p..p..",".oo..oo."],PAL={h:"#7c3aed",s:"#ffcf9f",e:"#1b1340",b:"#1e4fd8",p:"#3a3f9c",o:"#1b1340"};
+let map,px,py,vx=0,vy=0,fc=1,gr=0,qc,hp,gems=0,inv,open,wi=0,cd=0,fist=0,modal=0,t=0,P=[],Q,K={};
+const cx=$("cv").getContext("2d");
+const mx=m=>`<span class="mx" style="grid-template-columns:repeat(${m[0].length},auto)">${m.flat().map(v=>`<i>${v}</i>`).join("")}</span>`;
+function show(h){$("ov").innerHTML=`<div class="box">${h}</div>`;$("ov").style.display="flex";modal=1;K={}}
+function hide(){$("ov").style.display="none";modal=0}
+const say=s=>$("msg").textContent=s;
+function ui(){$("wn").textContent=`Dunia ${wi+1}: ${NM[wi]}`;$("hh").textContent="❤️".repeat(hp)+"🖤".repeat(3-hp);$("gm").textContent="💎 "+gems;$("qq").textContent=`🧮 ${qc}/3`}
+function load(i){wi=i;map=BASE.map(r=>r.split(""));if(i>0)map[9][12]="S";if(i>1)map[8][12]="S";px=20;py=148;vx=vy=0;qc=0;hp=3;inv=0;open=0;P=[];ui();say("Pukul blok ? (👊) untuk soal. Jawab benar 3 soal agar portal 🌀 di kanan terbuka. Pukul bata untuk dapat 💎 dan 🧱 (bisa dipasang).")}
+function book(){const A=[[1,2],[3,4]],B=[[5,6],[7,8]];show(`<h2>📖 Buku Materi Matriks</h2><p><b>Matriks</b> adalah susunan bilangan dalam baris dan kolom. Ordo m×n berarti m baris dan n kolom. Elemen aij ada di baris ke-i, kolom ke-j.</p>
+<h3>➕ Penjumlahan</h3><p>Syarat: ordo sama. Jumlahkan elemen seletak. Bersifat komutatif (A+B = B+A).</p><div class="eq">${mx(A)}+${mx(B)}=${mx([[6,8],[10,12]])}</div>
+<h3>➖ Pengurangan</h3><p>Syarat: ordo sama. Kurangkan elemen seletak. Tidak komutatif (A−B ≠ B−A).</p><div class="eq">${mx([[5,7],[9,4]])}−${mx([[2,3],[1,6]])}=${mx([[3,4],[8,-2]])}</div>
+<h3>✖️ Perkalian</h3><p>Syarat: jumlah kolom A = jumlah baris B. Ordo hasil: (baris A)×(kolom B). Elemen cij = baris ke-i A dikali kolom ke-j B. Umumnya AB ≠ BA.</p><div class="sm">c11 = 1·5 + 2·7 = 19<br>c12 = 1·6 + 2·8 = 22<br>c21 = 3·5 + 4·7 = 43<br>c22 = 3·6 + 4·8 = 50</div><div class="eq">${mx(A)}×${mx(B)}=${mx([[19,22],[43,50]])}</div>
+<button class="b" onclick="hide()">Tutup ✖</button>`)}
+function start(){show(`<div class="logo">MATRIX<br>WORLD</div><p style="text-align:center">🎲 Petualangan Pixel Operasi Matriks ⛏️</p>
+<div class="sm"><b>Misi:</b> jelajahi 3 dunia (penjumlahan, pengurangan, perkalian matriks), pukul blok <b>?</b> untuk soal, buka portal 🌀.<br><br><b>Kontrol:</b> ← → / A D jalan, ↑ / W / Spasi lompat, Z / F pukul 👊, X / C pasang bata 🧱. Di HP pakai tombol di bawah layar.</div>
+<div style="text-align:center"><button class="b" onclick="hide()">▶ MULAI</button><button class="b g" onclick="book()">📖 Materi</button></div>`)}
+function pemb(){const{A,B,R}=Q;let s="";for(let i=0;i<2;i++)for(let j=0;j<2;j++)s+=`c${i+1}${j+1} = `+(wi<2?`${A[i][j]} ${OP[wi]} ${B[i][j]}`:`${A[i][0]}×${B[0][j]} + ${A[i][1]}×${B[1][j]}`)+` = <b>${R[i][j]}</b><br>`;return`<div class="sm"><b>Pembahasan:</b><br>${s}</div>`}
+function ask(tx,ty){const mk=(a,b)=>[[ri(a,b),ri(a,b)],[ri(a,b),ri(a,b)]],A=wi==1?mk(3,12):wi==2?mk(1,5):mk(0,9),B=wi==2?mk(0,5):mk(0,9);
+ const R=A.map((r,i)=>r.map((_,j)=>wi==0?A[i][j]+B[i][j]:wi==1?A[i][j]-B[i][j]:A[i][0]*B[0][j]+A[i][1]*B[1][j]));Q={A,B,R,tx,ty};
+ show(`<h3>🧮 Soal ${NM[wi]} Matriks</h3><div class="eq">${mx(A)}${OP[wi]}${mx(B)}=<span class="mx" style="grid-template-columns:auto auto">${[0,1,2,3].map(i=>`<input type="number" id="i${i}" onkeydown="if(event.key=='Enter')chk()">`).join("")}</span></div><div class="sm">${RL[wi]}</div><p id="fb"></p><button class="b" onclick="chk()">Cek ✓</button><button class="b g" onclick="hide()">Tutup</button>`);setTimeout(()=>$("i0")&&$("i0").focus(),60)}
+function chk(){const v=[0,1,2,3].map(i=>$("i"+i).value);if(v.some(x=>x===""))return $("fb").textContent="Isi semua kotak dulu ya!";
+ if(v.every((x,i)=>+x===Q.R.flat()[i])){qc++;gems+=5;map[Q.ty][Q.tx]=".";fx(Q.tx,Q.ty,"+5");if(qc>=3&&!open){open=1;say("🌀 Portal terbuka! Masuk lewat pintu di kanan.")}ui();
+  show(`<h3>✅ Benar! +5 💎</h3>${pemb()}${open?"<p><b>🌀 Portal terbuka! Menujulah ke kanan.</b></p>":""}<button class="b" onclick="hide()">Lanjut main ▶</button>`)}
+ else{hp--;ui();show(`<h3>❌ Belum tepat</h3><p>Jawaban yang benar:</p><div class="eq">${mx(Q.R)}</div>${pemb()}<button class="b" onclick="cont()">${hp>0?"Lanjut ▶":"Lanjut"}</button>`)}}
+function cont(){if(hp>0)return hide();load(wi);show(`<h3>💔 Nyawa habis</h3><p>Dunia diulang. Baca materi dulu, lalu coba lagi!</p><button class="b" onclick="hide()">Main lagi ▶</button><button class="b g" onclick="book()">📖 Materi</button>`)}
+function next(){if(wi>=2){const r=gems>=40?"🏆 Master Matriks":gems>=25?"🥇 Pendekar Matriks":"🥈 Petualang Matriks";return show(`<h2>🎉 Selamat!</h2><p>Kamu menaklukkan 3 dunia matriks.</p><div class="eq">💎 ${gems}</div><p style="text-align:center"><b>${r}</b></p><button class="b" onclick="gems=0;load(0);hide()">🔄 Main Lagi</button>`)}
+ load(wi+1);show(`<h3>🌍 Dunia ${wi+1}: ${NM[wi]}</h3><div class="sm">${RL[wi]}</div><button class="b" onclick="hide()">Mulai ▶</button>`)}
+const sol=(x,y)=>{if(x<0||x>=W)return 1;if(y<0||y>=H)return 0;const c=map[y][x];return c!="."&&!(c=="E"&&open)};
+const hit=()=>[[0,0],[7.9,0],[0,11.9],[7.9,11.9]].some(([a,b])=>sol(Math.floor((px+a)/T),Math.floor((py+b)/T)));
+function mv(ay,d){const n=Math.ceil(Math.abs(d)),st=d/(n||1);for(let i=0;i<n;i++){ay?py+=st:px+=st;if(hit()){ay?py-=st:px-=st;return 1}}return 0}
+function fx(tx,ty,s){P.push({x:tx*T+3,y:ty*T,l:45,s})}
+function punch(){fist=8;const d=fc>0?px+11:px-3;for(const yy of[py+4,py+10]){const tx=Math.floor(d/T),ty=Math.floor(yy/T),c=map[ty]&&map[ty][tx];
+ if(c=="B"){map[ty][tx]=".";gems++;inv++;fx(tx,ty,"+1");ui();return}if(c=="?"){ask(tx,ty);return}}}
+function place(){const tx=Math.floor((fc>0?px+11:px-3)/T),ty=Math.floor((py+10)/T);if(inv>0&&map[ty]&&map[ty][tx]=="."){const bx=tx*T,by=ty*T;if(bx<px+8&&bx+T>px&&by<py+12&&by+T>py)return;map[ty][tx]="B";inv--}}
+function step(){if(modal)return;vx=((K.r?1:0)-(K.l?1:0))*1.5;if(vx)fc=vx>0?1:-1;if(K.u&&gr)vy=-6.8;vy=Math.min(vy+.4,7);mv(0,vx);gr=0;if(mv(1,vy)){if(vy>0)gr=1;vy=0}
+ cd--;if(K.p&&cd<=0){punch();cd=18}else if(K.x&&cd<=0){place();cd=14}
+ if(py>H*T+30){px=20;py=148;vy=0;say("Jatuh! Kamu kembali ke awal.")}
+ const cx2=Math.floor((px+4)/T),cy=Math.floor((py+6)/T);if(open&&map[cy]&&map[cy][cx2]=="E")next();
+ P.forEach(p=>{p.y-=.5;p.l--});P=P.filter(p=>p.l>0)}
+function draw(){t++;const f=c=>cx.fillStyle=c,r=(x,y,w,h)=>cx.fillRect(x,y,w,h),sk=[["#4aa3ff","#cfeaff"],["#7c5cff","#f0e0ff"],["#1b1a6b","#8a6fd6"]][wi],g=cx.createLinearGradient(0,0,0,192);
+ g.addColorStop(0,sk[0]);g.addColorStop(1,sk[1]);f(g);r(0,0,320,192);
+ if(wi==2){f("#fff");for(let i=0;i<24;i++)if((i+Math.floor(t/20))%5)r((i*53)%320,(i*29)%90,1,1)}
+ f("rgba(255,255,255,.8)");[[20,20],[120,40],[230,16]].forEach(c=>{const x=(c[0]+t*.15)%370-40;r(x,c[1]+4,26,7);r(x+5,c[1],14,7)});
+ f("rgba(70,50,160,.45)");for(let x=0;x<320;x+=4){const h=24+Math.floor(Math.sin(x/37)*9+Math.sin(x/15)*5);r(x,150-h,4,h+30)}
+ cx.font="bold 12px monospace";
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=map[y][x];if(c==".")continue;const X=x*T,Y=y*T,h=(x*7+y*13)%4;
+  if(c=="G"||c=="D"){f("#7a4a22");r(X,Y,16,16);f("#5a3414");r(X+h*3+2,Y+8,2,2);r(X+10-h,Y+12,2,2);if(c=="G"){f("#43c04a");r(X,Y,16,5);f("#8be58a");r(X,Y,16,2);f("#2e9a38");r(X+h*4,Y+5,2,2)}}
+  else if(c=="S"){f("#8d93a6");r(X,Y,16,16);f("#656b7e");r(X,Y+15,16,1);r(X+15,Y,1,16);r(X+3+h,Y+4,5,1);r(X+8,Y+5,1,5);f("#b9bfd1");r(X,Y,16,1)}
+  else if(c=="B"){f("#c4553b");r(X,Y,16,16);f("#7d2f1f");r(X,Y+5,16,1);r(X,Y+10,16,1);r(X+8,Y,1,5);r(X+3,Y+6,1,4);r(X+12,Y+6,1,4);r(X+8,Y+11,1,5);f("#e8856a");r(X,Y,16,1)}
+  else if(c=="?"){f("#7a4e00");r(X,Y,16,16);f(Math.sin(t/10+x)>0?"#ffd84d":"#ffc21a");r(X+1,Y+1,14,14);f("#fff3a8");r(X+1,Y+1,14,2);f("#7c3aed");cx.fillText("?",X+4,Y+13)}
+  else if(c=="E"){if(open){f(Math.sin(t/6)>0?"#c4a3ff":"#9b6bff");r(X+2,Y,12,16);f("#fff");r(X+6+Math.round(Math.sin(t/5+y)*3),Y+4+(t>>3)%8,3,3)}else{f("#5a3414");r(X+1,Y,14,16);f("#7a4a22");r(X+3,Y+2,10,12);if(y==9){f("#d0d0d8");r(X+6,Y+3,4,5)}}}}
+ SPR.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==".")return;f(PAL[ch]);r(Math.round(px)+(fc>0?i:7-i),Math.round(py)+j,1,1)}));
+ if(fist>0){fist--;f("#ffcf9f");r(fc>0?px+8:px-5,py+5,5,4)}
+ f("#ffe066");P.forEach(p=>cx.fillText(p.s,p.x,p.y));requestAnimationFrame(loop)}
+let last=0,acc=0;function loop(ts){acc+=Math.min(ts-last,100);last=ts;while(acc>=16.7){step();acc-=16.7}draw()}
+const KM={ArrowLeft:"l",a:"l",ArrowRight:"r",d:"r",ArrowUp:"u",w:"u"," ":"u",z:"p",f:"p",x:"x",c:"x"};
+document.onkeydown=e=>{if(modal)return;const k=KM[e.key];if(k){K[k]=1;e.preventDefault()}};document.onkeyup=e=>{const k=KM[e.key];if(k)K[k]=0};
+document.querySelectorAll("#tc button").forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();K[k]=1};["pointerup","pointerleave","pointercancel"].forEach(v=>b["on"+v]=()=>K[k]=0);b.oncontextmenu=e=>e.preventDefault()});
+load(0);start();requestAnimationFrame(loop);
+</script></body></html>
